@@ -130,6 +130,8 @@ Unreleased
 - compiler: use Lambda analysis to infer function and callback arities and emit
   direct calls in more cases
   ([#2191](https://github.com/melange-re/melange/pull/2191))
+- compiler: hoist repeated `Curry.__n` calls out of loops and recursive
+  functions
 - compiler: inline cross-module functor applications with closed arguments,
   including calls to functions from argument modules
   ([#2191](https://github.com/melange-re/melange/pull/2191))
