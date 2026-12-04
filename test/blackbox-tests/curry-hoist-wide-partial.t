@@ -1,5 +1,5 @@
 Completing an application of a nine-argument callback must preserve when
-each stage executes, even if the first three arguments were normalised.
+each stage executes.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -24,8 +24,6 @@ each stage executes, even if the first three arguments were normalised.
   >   !acc
   > EOF
   $ dune build @melange
-  $ grep -o 'Curry\.__3(f)' _build/default/out/input.js
-  Curry.__3(f)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { run } = await import(process.argv[2]);

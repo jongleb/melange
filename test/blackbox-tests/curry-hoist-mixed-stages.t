@@ -1,5 +1,5 @@
-Successive calls through the same normalised callback can return functions
-with different runtime arities.
+Successive calls through the same callback can return functions with
+different runtime arities.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -36,8 +36,6 @@ with different runtime arities.
   >   [|total; !trace|]
   > EOF
   $ dune build @melange
-  $ grep -o 'Curry\.__3(f)' _build/default/out/input.js
-  Curry.__3(f)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

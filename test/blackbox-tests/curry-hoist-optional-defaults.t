@@ -1,5 +1,4 @@
-Callbacks adapted to the same loop arity still apply optional defaults only
-when the callback is called without the corresponding argument.
+Calling callbacks must preserve when default arguments are evaluated.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -35,9 +34,6 @@ when the callback is called without the corresponding argument.
   >   [|empty; before; total; !defaults|]
   > EOF
   $ dune build @melange
-  $ grep -Eo 'Curry\.__2\([fg]\)' _build/default/out/input.js
-  Curry.__2(f)
-  Curry.__2(g)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

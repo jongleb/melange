@@ -1,5 +1,5 @@
-A callback captured by mutually recursive functions keeps its arity adapter
-across both branches and across repeated invocations.
+Mutually recursive functions share the same callback without changing its
+staged evaluation.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -33,8 +33,6 @@ across both branches and across repeated invocations.
   >   [|first; second; empty; !visits|]
   > EOF
   $ dune build @melange
-  $ grep -o 'Curry\.__2(f)' _build/default/out/input.js
-  Curry.__2(f)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

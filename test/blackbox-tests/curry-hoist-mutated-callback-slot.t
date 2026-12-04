@@ -1,5 +1,4 @@
-A callback stored in a mutable field is read on each iteration, even when
-another callback in the same loop is normalised.
+Replacing a callback in a mutable slot must affect the next iteration.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -37,8 +36,7 @@ another callback in the same loop is normalised.
   >   [|total; !stages|]
   > EOF
   $ dune build @melange
-  $ grep -Eo 'Curry\.__[0-9]+\([a-z]+\)|Curry\._2\(slot\.contents,' _build/default/out/input.js
-  Curry.__2(next)
+  $ grep -Eo 'Curry\._2\(slot\.contents,' _build/default/out/input.js
   Curry._2(slot.contents,
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';

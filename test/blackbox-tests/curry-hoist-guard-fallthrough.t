@@ -1,5 +1,5 @@
-A normalised predicate in a pattern guard must run once before fallthrough.
-Only the selected branch calls the normalised accumulator callback.
+A predicate in a pattern guard must run once before fallthrough.
+Only the selected branch calls the accumulator callback.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -36,9 +36,6 @@ Only the selected branch calls the normalised accumulator callback.
   >   [|total; !trace|]
   > EOF
   $ dune build @melange
-  $ grep -Eo 'Curry\.__2\([a-z]+\)' _build/default/out/input.js
-  Curry.__2(accept)
-  Curry.__2(add)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

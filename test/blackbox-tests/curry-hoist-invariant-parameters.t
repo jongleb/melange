@@ -1,4 +1,4 @@
-Recursion can keep one callback invariant while replacing another.
+Recursive calls must keep invariant callbacks in their original positions.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -28,8 +28,6 @@ Recursion can keep one callback invariant while replacing another.
   >   [|total; List.length !calls; List.fold_left (fun n x -> 10 * n + x) 0 (List.rev !calls)|]
   > EOF
   $ dune build @melange
-  $ grep -Eo 'Curry\.__[0-9]\([a-z]+\)' _build/default/out/input.js
-  Curry.__2(combine)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

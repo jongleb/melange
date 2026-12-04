@@ -1,5 +1,5 @@
 An exception from the second stage of a callback selects the exception
-branch of the match. The recursive worker must continue with its result.
+branch of the match. The recursive call must continue with its result.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -39,9 +39,6 @@ branch of the match. The recursive worker must continue with its result.
   >   [|value; !trace|]
   > EOF
   $ dune build @melange
-  $ grep -Eo 'Curry\.__2\((f|recover)\)' _build/default/out/input.js
-  Curry.__2(f)
-  Curry.__2(recover)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

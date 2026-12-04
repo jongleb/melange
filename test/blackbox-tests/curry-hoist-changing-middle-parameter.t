@@ -1,5 +1,5 @@
-A recursive worker can capture two invariant callbacks while a callback
-between them in the parameter list changes on every iteration.
+A recursive function keeps the two invariant callbacks in their argument
+positions when the callback between them changes.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -38,9 +38,6 @@ between them in the parameter list changes on every iteration.
   >   [|value; !trace|]
   > EOF
   $ dune build @melange
-  $ grep -Eo 'Curry\.__[0-9]+\((left|change|right)\)' _build/default/out/input.js
-  Curry.__2(left)
-  Curry.__2(right)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

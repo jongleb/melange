@@ -1,5 +1,5 @@
-All supplied arguments are evaluated before the first stage of a normalised
-callback. A raising argument prevents that stage from running.
+All supplied arguments are evaluated before the first stage of a callback.
+A raising argument prevents that stage from running.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -42,8 +42,6 @@ callback. A raising argument prevents that stage from running.
   >   [|result; !trace|]
   > EOF
   $ dune build @melange
-  $ grep -o 'Curry\.__2(f)' _build/default/out/input.js
-  Curry.__2(f)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

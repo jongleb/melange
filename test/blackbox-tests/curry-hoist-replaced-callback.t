@@ -1,4 +1,4 @@
-A recursive call that passes a different callback must not reuse the normalised one.
+A recursive call that passes a different callback must use the new one.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'

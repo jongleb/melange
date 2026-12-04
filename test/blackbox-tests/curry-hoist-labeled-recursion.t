@@ -1,5 +1,4 @@
-Removing two invariant callbacks from the recursive worker preserves labeled
-argument order and uses the right adapter for each callback.
+Recursive calls preserve the argument positions of labeled callbacks.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -35,9 +34,6 @@ argument order and uses the right adapter for each callback.
   >   [|total; !trace|]
   > EOF
   $ dune build @melange
-  $ grep -Eo 'Curry\.__[12]\([a-z]+\)' _build/default/out/input.js
-  Curry.__1(project)
-  Curry.__2(combine)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

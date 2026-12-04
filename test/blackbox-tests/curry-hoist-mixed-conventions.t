@@ -1,5 +1,4 @@
-An explicitly uncurried callback stays direct when a curried callback is
-normalised in the same loop.
+Curried and uncurried callbacks keep their calling conventions in the same loop.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -33,9 +32,9 @@ normalised in the same loop.
   >   [|total; !calls|]
   > EOF
   $ dune build @melange
-  $ grep -Eo 'Curry\.__[0-9]+\([a-z]+\)|direct\(i, acc\)' _build/default/out/input.js
-  Curry.__2(curried)
+  $ grep -Eo 'Curry\._[0-9]+\([a-z]+,|direct\(i, acc\)' _build/default/out/input.js
   direct(i, acc)
+  Curry._2(curried,
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

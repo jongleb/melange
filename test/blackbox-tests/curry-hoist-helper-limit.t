@@ -1,4 +1,4 @@
-Callbacks at the Curry helper limit are normalised. The next arity still
+Calls at the Curry helper limit use the specialised helper. The next arity
 uses the generic application path. Both paths preserve staged calls.
 
   $ . ./setup.sh
@@ -35,8 +35,8 @@ uses the generic application path. Both paths preserve staged calls.
   >   [|total_eight; total_nine; !stages|]
   > EOF
   $ dune build @melange
-  $ grep -Eo 'Curry\.(__[0-9]+|app)\(f' _build/default/out/input.js
-  Curry.__8(f
+  $ grep -Eo 'Curry\.(_[0-9]+|app)\(f' _build/default/out/input.js
+  Curry._8(f
   Curry.app(f
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';

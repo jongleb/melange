@@ -1,5 +1,4 @@
-When a callback is used in both bounds and the body of a loop, each bound is
-evaluated once, including when the loop body never runs.
+A callback used in a loop bound and in its body runs in the original order.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -34,8 +33,6 @@ evaluated once, including when the loop body never runs.
   >   [|empty; before; taken; !trace|]
   > EOF
   $ dune build @melange
-  $ grep -o 'Curry\.__2(f)' _build/default/out/input.js
-  Curry.__2(f)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

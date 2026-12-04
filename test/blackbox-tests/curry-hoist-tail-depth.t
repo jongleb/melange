@@ -1,5 +1,4 @@
-The worker remains tail-recursive after normalising its callback, including
-when the callback takes fewer arguments at its first stage.
+The recursion stays in constant stack space, including for a staged callback.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -28,8 +27,7 @@ when the callback takes fewer arguments at its first stage.
   >   [|total; !calls|]
   > EOF
   $ dune build @melange
-  $ grep -Eo 'Curry\.__2\(f\)|while \(true\)' _build/default/out/input.js
-  Curry.__2(f)
+  $ grep -o 'while (true)' _build/default/out/input.js
   while (true)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';

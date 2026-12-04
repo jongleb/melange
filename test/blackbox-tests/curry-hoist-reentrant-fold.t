@@ -1,5 +1,5 @@
 Re-entering the same recursive function with a different callback must not
-replace the callback captured by the outer worker.
+replace the callback used by the outer invocation.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -37,8 +37,6 @@ replace the callback captured by the outer worker.
   >   [|value; !trace|]
   > EOF
   $ dune build @melange
-  $ grep -o 'Curry\.__2(f)' _build/default/out/input.js
-  Curry.__2(f)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

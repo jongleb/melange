@@ -1,4 +1,4 @@
-Normalising a callback must not change when its arguments are evaluated or how its exceptions propagate.
+Applying a callback must preserve argument evaluation and exception propagation.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -54,33 +54,28 @@ Normalising a callback must not change when its arguments are evaluated or how i
   }
   
   function each(f, n) {
-    const f$1 = Curry.__2(f);
     for (let i = 1, i_finish = n; i <= i_finish; ++i) {
-      f$1(note(i), note(i + 5 | 0));
+      Curry._2(f, note(i), note(i + 5 | 0));
     }
   }
   
   function walk(f, n) {
-    const f$1 = Curry.__2(f);
-    const walk$1 = function (n) {
-      if (n === 0) {
-        return 0;
+    if (n === 0) {
+      return 0;
+    }
+    let tmp;
+    try {
+      tmp = Curry._2(f, note(n), note(9));
+    }
+    catch (raw_code){
+      const code = Caml_js_exceptions.internalToOCamlException(raw_code);
+      if (code.MEL_EXN_ID === Stop) {
+        tmp = code._1;
+      } else {
+        throw raw_code;
       }
-      let tmp;
-      try {
-        tmp = f$1(note(n), note(9));
-      }
-      catch (raw_code){
-        const code = Caml_js_exceptions.internalToOCamlException(raw_code);
-        if (code.MEL_EXN_ID === Stop) {
-          tmp = code._1;
-        } else {
-          throw raw_code;
-        }
-      }
-      return tmp + walk$1(n - 1 | 0) | 0;
-    };
-    return walk$1(n);
+    }
+    return tmp + walk(f, n - 1 | 0) | 0;
   }
   
   let looped;
