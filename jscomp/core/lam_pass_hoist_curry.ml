@@ -60,6 +60,17 @@ let hoist_curry lam =
       | Lvar id ->
           if is_self_name id then raise_notrace Self_escaped;
           record_usage id Escapes
+      | Lapply
+          {
+            ap_func =
+              Lapply
+                { ap_func = Lvar id; ap_info = { ap_status = App_na; _ }; _ };
+            ap_info = { ap_status = App_na; _ };
+            _;
+          }
+        when Ident.Hashtbl.mem usages id ->
+          record_usage id Escapes;
+          Lam_iter.iter lam ~f:(visit ~call_position)
       | Lapply { ap_func = Lvar id; ap_args; ap_info = { ap_status; _ } }
         when Ident.Hashtbl.mem usages id ->
           (match ap_status with
