@@ -24,7 +24,7 @@
 
 open Import
 
-type call_position = Outside_loop | Inside_loop
+type call_position = Outside_loop | Inside_loop | Tail_inside_loop
 
 type usage =
   | Unused
@@ -41,7 +41,7 @@ let hoist_curry lam =
       match self_name with Some name -> Ident.same id name | None -> false
     in
     let outermost =
-      match self_name with Some _ -> Inside_loop | None -> Outside_loop
+      match self_name with Some _ -> Tail_inside_loop | None -> Outside_loop
     in
     let record_usage id (usage : usage) =
       match (Ident.Hashtbl.find_opt usages id, usage) with
@@ -49,13 +49,22 @@ let hoist_curry lam =
       | Some Unused, _ -> Ident.Hashtbl.replace usages ~key:id ~data:usage
       | Some (Called { arity; call_position }), Called c when c.arity = arity
         -> (
-          match call_position with
-          | Inside_loop -> ()
-          | Outside_loop -> Ident.Hashtbl.replace usages ~key:id ~data:usage)
+          match (call_position, c.call_position) with
+          | Outside_loop, Outside_loop -> ()
+          | (Outside_loop | Inside_loop | Tail_inside_loop), _ ->
+              Ident.Hashtbl.replace usages ~key:id
+                ~data:(Called { arity; call_position = Inside_loop }))
       | Some (Called _), (Called _ | Escapes | Unused) ->
           Ident.Hashtbl.replace usages ~key:id ~data:Escapes
     in
     let rec visit ~call_position (lam : Lam.t) =
+      let visit_operand =
+        visit
+          ~call_position:
+            (match call_position with
+            | Tail_inside_loop -> Inside_loop
+            | Outside_loop | Inside_loop -> call_position)
+      in
       match lam with
       | Lvar id ->
           if is_self_name id then raise_notrace Self_escaped;
@@ -70,7 +79,7 @@ let hoist_curry lam =
           }
         when Ident.Hashtbl.mem usages id ->
           record_usage id Escapes;
-          Lam_iter.iter lam ~f:(visit ~call_position)
+          Lam_iter.iter lam ~f:visit_operand
       | Lapply { ap_func = Lvar id; ap_args; ap_info = { ap_status; _ } }
         when Ident.Hashtbl.mem usages id ->
           (match ap_status with
@@ -82,7 +91,7 @@ let hoist_curry lam =
                  else Escapes)
           | App_infer_full -> ()
           | App_uncurry -> record_usage id Escapes);
-          List.iter ap_args ~f:(visit ~call_position)
+          List.iter ap_args ~f:visit_operand
       | Lapply { ap_func = Lvar id; ap_args; _ }
         when is_self_name id && List.same_length ap_args params ->
           List.iter2 ap_args params ~f:(fun (arg : Lam.t) param ->
@@ -90,11 +99,11 @@ let hoist_curry lam =
               | Lvar arg when Ident.same arg param -> ()
               | arg ->
                   record_usage param Escapes;
-                  visit ~call_position arg)
+                  visit_operand arg)
       | Lwhile _ -> Lam_iter.iter lam ~f:(visit ~call_position:Inside_loop)
       | Lfor (_, start, finish, _, body) ->
-          visit ~call_position start;
-          visit ~call_position finish;
+          visit_operand start;
+          visit_operand finish;
           visit ~call_position:Inside_loop body
       | Lletrec (bindings, body) ->
           let group_ids = Ident.Set.of_list (List.map ~f:fst bindings) in
@@ -104,12 +113,36 @@ let hoist_curry lam =
           then (
             List.iter bindings ~f:(fun (_, (binding : Lam.t)) ->
                 match binding with
-                | Lfunction { body; _ } -> visit ~call_position:Inside_loop body
+                | Lfunction { body; _ } ->
+                    visit ~call_position:Tail_inside_loop body
                 | binding -> visit ~call_position binding);
             visit ~call_position body)
           else Lam_iter.iter lam ~f:(visit ~call_position)
       | Lfunction _ -> Lam_iter.iter lam ~f:(visit ~call_position:outermost)
-      | _ -> Lam_iter.iter lam ~f:(visit ~call_position)
+      | Llet (_, _, bound, body) | Lmutlet (_, bound, body) ->
+          visit_operand bound;
+          visit ~call_position body
+      | Lsequence (first, second) ->
+          visit_operand first;
+          visit ~call_position second
+      | Lifthenelse (condition, first, second) ->
+          visit_operand condition;
+          visit ~call_position first;
+          visit ~call_position second
+      | Lswitch (scrutinee, { sw_consts; sw_blocks; sw_failaction; _ }) ->
+          visit_operand scrutinee;
+          List.iter sw_consts ~f:(fun (_, case) -> visit ~call_position case);
+          List.iter sw_blocks ~f:(fun (_, case) -> visit ~call_position case);
+          Option.iter sw_failaction ~f:(visit ~call_position)
+      | Lstringswitch (scrutinee, cases, default) ->
+          visit_operand scrutinee;
+          List.iter cases ~f:(fun (_, case) -> visit ~call_position case);
+          Option.iter default ~f:(visit ~call_position)
+      | Lstaticcatch (body, _, handler) | Ltrywith (body, _, handler) ->
+          visit ~call_position body;
+          visit ~call_position handler
+      | Lifused (_, body) -> visit ~call_position body
+      | _ -> Lam_iter.iter lam ~f:visit_operand
     in
     match visit ~call_position:outermost body with
     | exception Self_escaped -> Ident.Map.empty
@@ -119,7 +152,8 @@ let hoist_curry lam =
             | Called { arity; call_position = Inside_loop } ->
                 Ident.Map.add param_map ~key:param
                   ~data:(arity, Ident.rename param)
-            | Called { call_position = Outside_loop; _ } | Unused | Escapes ->
+            | Called { call_position = Outside_loop | Tail_inside_loop; _ }
+            | Unused | Escapes ->
                 param_map)
   in
   let function_with_normalized_params ~param_map ~attr ~arity params body =

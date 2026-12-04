@@ -198,16 +198,11 @@ function fold_left(f, accu, l) {
 }
 
 function fold_right(f, l, accu) {
-  const fold_right$1 = function (l, accu) {
-    if (l) {
-      let param = l.hd;
-      let param$1 = fold_right$1(l.tl, accu);
-      return Curry._2(f, param, param$1);
-    } else {
-      return accu;
-    }
-  };
-  return fold_right$1(l, accu);
+  if (l) {
+    return Curry._2(f, l.hd, fold_right(f, l.tl, accu));
+  } else {
+    return accu;
+  }
 }
 
 function map2(f, l1, l2) {
@@ -332,28 +327,22 @@ function fold_left2(f, accu, l1, l2) {
 }
 
 function fold_right2(f, l1, l2, accu) {
-  const fold_right2$1 = function (l1, l2, accu) {
-    if (l1) {
-      if (l2) {
-        let param = l1.hd;
-        let param$1 = l2.hd;
-        let param$2 = fold_right2$1(l1.tl, l2.tl, accu);
-        return Curry._3(f, param, param$1, param$2);
-      }
-      throw new Caml_js_exceptions.MelangeError("Invalid_argument", {
-          MEL_EXN_ID: "Invalid_argument",
-          _1: "List.fold_right2"
-        });
-    }
+  if (l1) {
     if (l2) {
-      throw new Caml_js_exceptions.MelangeError("Invalid_argument", {
-          MEL_EXN_ID: "Invalid_argument",
-          _1: "List.fold_right2"
-        });
+      return Curry._3(f, l1.hd, l2.hd, fold_right2(f, l1.tl, l2.tl, accu));
     }
-    return accu;
-  };
-  return fold_right2$1(l1, l2, accu);
+    throw new Caml_js_exceptions.MelangeError("Invalid_argument", {
+        MEL_EXN_ID: "Invalid_argument",
+        _1: "List.fold_right2"
+      });
+  }
+  if (l2) {
+    throw new Caml_js_exceptions.MelangeError("Invalid_argument", {
+        MEL_EXN_ID: "Invalid_argument",
+        _1: "List.fold_right2"
+      });
+  }
+  return accu;
 }
 
 function for_all(p, param) {
