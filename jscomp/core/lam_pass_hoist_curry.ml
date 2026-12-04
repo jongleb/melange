@@ -31,12 +31,40 @@ type usage =
   | Called of { arity : int; call_position : call_position }
   | Escapes
 
-let hoist_curry lam =
+let hoist_curry ~export_idents lam =
+  let stable_params =
+    let rec fresh_callback (lam : Lam.t) =
+      match Lam.result_expression lam with
+      | Lfunction { body; params; _ } -> (
+          match Lam.result_expression body with
+          | Lfunction _ | Lconst _ -> true
+          | Lprim
+              {
+                primitive = (Paddint | Psubint | Pmulint);
+                args = [ Lvar left; Lvar right ];
+                _;
+              } ->
+              List.exists params ~f:(Ident.same left)
+              && List.exists params ~f:(Ident.same right)
+          | _ -> false)
+      | Lifthenelse (_, first, second) ->
+          fresh_callback first && fresh_callback second
+      | _ -> false
+    in
+    List.fold_left
+      (Lam_param_arity.local_parameter_arguments ~export_idents lam)
+      ~init:Ident.Set.empty
+      ~f:(fun stable (param, Nonempty_list.(first :: rest)) ->
+        if fresh_callback first && List.for_all rest ~f:fresh_callback then
+          Ident.Set.add param stable
+        else stable)
+  in
   let normalizable_params ~self_name (params : Ident.t list) (body : Lam.t) =
     let exception Self_escaped in
     let usages = Ident.Hashtbl.create 7 in
     List.iter params ~f:(fun param ->
-        Ident.Hashtbl.replace usages ~key:param ~data:Unused);
+        if Ident.Set.mem param stable_params then
+          Ident.Hashtbl.replace usages ~key:param ~data:Unused);
     let is_self_name id =
       match self_name with Some name -> Ident.same id name | None -> false
     in
@@ -86,7 +114,7 @@ let hoist_curry lam =
           | App_na ->
               let arity = List.length ap_args in
               record_usage id
-                (if 1 <= arity && arity <= Js_runtime_modules.curry_max_arity
+                (if 2 <= arity && arity <= Js_runtime_modules.curry_max_arity
                  then Called { arity; call_position }
                  else Escapes)
           | App_infer_full -> ()
@@ -144,16 +172,21 @@ let hoist_curry lam =
       | Lifused (_, body) -> visit ~call_position body
       | _ -> Lam_iter.iter lam ~f:visit_operand
     in
-    match visit ~call_position:outermost body with
+    match
+      if Ident.Hashtbl.length usages > 0 then
+        visit ~call_position:outermost body
+    with
     | exception Self_escaped -> Ident.Map.empty
     | () ->
         List.fold_right params ~init:Ident.Map.empty ~f:(fun param param_map ->
-            match Ident.Hashtbl.find usages param with
-            | Called { arity; call_position = Inside_loop } ->
+            match Ident.Hashtbl.find_opt usages param with
+            | Some (Called { arity; call_position = Inside_loop }) ->
                 Ident.Map.add param_map ~key:param
                   ~data:(arity, Ident.rename param)
-            | Called { call_position = Outside_loop | Tail_inside_loop; _ }
-            | Unused | Escapes ->
+            | Some
+                ( Called { call_position = Outside_loop | Tail_inside_loop; _ }
+                | Unused | Escapes )
+            | None ->
                 param_map)
   in
   let function_with_normalized_params ~param_map ~attr ~arity params body =
@@ -247,4 +280,4 @@ let hoist_curry lam =
             (transform (rewrite ~param_map ~recursive_call:None body))
     | _ -> Lam.inner_map lam transform
   in
-  transform lam
+  if Ident.Set.is_empty stable_params then lam else transform lam

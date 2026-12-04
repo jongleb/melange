@@ -1,5 +1,5 @@
-A callback with an effectful first stage keeps its behaviour when passed
-through a separately compiled interface, with or without CMJ inlining.
+Callbacks passed across a module boundary keep their call semantics with or
+without cross-module optimisation.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -43,8 +43,6 @@ through a separately compiled interface, with or without CMJ inlining.
   > console.log(JSON.stringify(result));
   > EOF
   $ dune build @melange
-  $ grep -o 'Curry\.__2(f)' _build/default/out/fold.js
-  Curry.__2(f)
   $ node check.mjs ./_build/default/out/input.js
   [0,123,3]
   $ node check.mjs ./_build/default/out/input.mjs

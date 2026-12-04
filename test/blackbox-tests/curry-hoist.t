@@ -1,5 +1,4 @@
-A function-typed parameter of unknown arity that is called in a loop is
-normalised once with `Curry.__n` before the loop and then called directly
+An exported loop must dispatch on the callback arity at each call.
 
   $ . ./setup.sh
   $ cat > main.ml <<EOF
@@ -19,10 +18,9 @@ normalised once with `Curry.__n` before the loop and then called directly
   const Curry = require("melange.js/curry.js");
   
   function fold(f, init, xs) {
-    const f$1 = Curry.__2(f);
     let r = init;
     for (let i = 0, i_finish = xs.length; i < i_finish; ++i) {
-      r = f$1(r, Caml_array.get(xs, i));
+      r = Curry._2(f, r, Caml_array.get(xs, i));
     }
     return r;
   }
@@ -59,8 +57,8 @@ bound is evaluated once
   }
   /* No side effect */
 
-A self-recursive function that passes such a parameter unchanged is split
-into a wrapper that normalises it and a worker that recurses without it
+An exported recursive function keeps dynamic dispatch even when it passes
+the parameter unchanged.
 
   $ cat > main.ml <<EOF
   > let rec fold f acc = function
@@ -74,18 +72,15 @@ into a wrapper that normalises it and a worker that recurses without it
   
   const Curry = require("melange.js/curry.js");
   
-  function fold(f, acc, param) {
-    const f$1 = Curry.__2(f);
-    let _acc = acc;
-    let _param = param;
+  function fold(f, _acc, _param) {
     while (true) {
-      const param$1 = _param;
-      const acc$1 = _acc;
-      if (!param$1) {
-        return acc$1;
+      const param = _param;
+      const acc = _acc;
+      if (!param) {
+        return acc;
       }
-      _param = param$1.tl;
-      _acc = f$1(acc$1, param$1.hd);
+      _param = param.tl;
+      _acc = Curry._2(f, acc, param.hd);
       continue;
     };
   }
@@ -95,8 +90,7 @@ into a wrapper that normalises it and a worker that recurses without it
   }
   /* No side effect */
 
-A self-recursive function whose only parameter is normalised uses a
-zero-argument worker
+Tail recursion still works when the callback is the only parameter.
 
   $ cat > main.ml <<EOF
   > let rec retry f = if f 0 0 then () else retry f
@@ -109,9 +103,8 @@ zero-argument worker
   const Curry = require("melange.js/curry.js");
   
   function retry(f) {
-    const f$1 = Curry.__2(f);
     while (true) {
-      if (f$1(0, 0)) {
+      if (Curry._2(f, 0, 0)) {
         return;
       }
       continue;
@@ -144,8 +137,8 @@ A parameter called outside a loop and outside self-recursion is left as it is
   }
   /* No side effect */
 
-A parameter called by a local recursive function is normalised in the
-enclosing function
+A local recursive function still uses dynamic dispatch on a callback
+it received from an exported function.
 
   $ cat > main.ml <<EOF
   > let existsi p s =
@@ -162,7 +155,6 @@ enclosing function
   const Curry = require("melange.js/curry.js");
   
   function existsi(p, s) {
-    const p$1 = Curry.__2(p);
     const n = s.length;
     let _i = 0;
     while (true) {
@@ -170,7 +162,7 @@ enclosing function
       if (i === n) {
         return false;
       }
-      if (p$1(i, Caml_string.get(s, i))) {
+      if (Curry._2(p, i, Caml_string.get(s, i))) {
         return true;
       }
       _i = i + 1 | 0;
@@ -210,7 +202,7 @@ self-recursive function
   }
   /* No side effect */
 
-A parameter with several tail calls is normalised
+Several tail calls do not establish that the callback arity is stable.
 
   $ cat > main.ml <<EOF
   > let rec pick f g xs =
@@ -226,23 +218,20 @@ A parameter with several tail calls is normalised
   
   const Curry = require("melange.js/curry.js");
   
-  function pick(f, g, xs) {
-    const f$1 = Curry.__2(f);
-    const g$1 = Curry.__2(g);
-    let _xs = xs;
+  function pick(f, g, _xs) {
     while (true) {
-      const xs$1 = _xs;
-      if (!xs$1) {
+      const xs = _xs;
+      if (!xs) {
         return 0;
       }
-      const match = xs$1.tl;
-      const x = xs$1.hd;
+      const match = xs.tl;
+      const x = xs.hd;
       if (!match) {
-        return f$1(x, 0);
+        return Curry._2(f, x, 0);
       }
       const y = match.hd;
-      if (g$1(x, y)) {
-        return f$1(y, 1);
+      if (Curry._2(g, x, y)) {
+        return Curry._2(f, y, 1);
       }
       _xs = match.tl;
       continue;

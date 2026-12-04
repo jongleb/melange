@@ -3750,47 +3750,43 @@ function test35(param) {
 test("File \"jscomp/test/tscanf_test.ml\", line 940, characters 5-12", test340() && test35());
 
 function read_elems(read_elem, accu, ib) {
-  const read_elem$1 = Curry.__1(read_elem);
-  const read_elems$1 = function (accu, ib) {
-    const apply_arg = function (ib, exc) {
+  const apply_arg = function (ib, exc) {
+    return accu;
+  };
+  const apply_arg$1 = Curry._1(read_elem, (function (elem) {
+    return {
+      hd: elem,
+      tl: accu
+    };
+  }));
+  const apply_arg$2 = function (accu, s) {
+    if (s === "") {
       return accu;
-    };
-    const apply_arg$1 = read_elem$1(function (elem) {
-      return {
-        hd: elem,
-        tl: accu
-      };
-    });
-    const apply_arg$2 = function (accu, s) {
-      if (s === "") {
-        return accu;
-      } else {
-        return read_elems$1(accu, ib);
-      }
-    };
-    return Curry._2(Stdlib__Scanf.kscanf(ib, apply_arg, {
-      TAG: /* Format */ 0,
+    } else {
+      return read_elems(read_elem, accu, ib);
+    }
+  };
+  return Curry._2(Stdlib__Scanf.kscanf(ib, apply_arg, {
+    TAG: /* Format */ 0,
+    _0: {
+      TAG: /* Reader */ 19,
       _0: {
-        TAG: /* Reader */ 19,
-        _0: {
-          TAG: /* Char_literal */ 12,
-          _0: /* ' ' */32,
-          _1: {
-            TAG: /* Scan_char_set */ 20,
-            _0: 1,
-            _1: "\0\0\0\0\0\0\0\b\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
-            _2: {
-              TAG: /* Char_literal */ 12,
-              _0: /* ' ' */32,
-              _1: /* End_of_format */ 0
-            }
+        TAG: /* Char_literal */ 12,
+        _0: /* ' ' */32,
+        _1: {
+          TAG: /* Scan_char_set */ 20,
+          _0: 1,
+          _1: "\0\0\0\0\0\0\0\b\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
+          _2: {
+            TAG: /* Char_literal */ 12,
+            _0: /* ' ' */32,
+            _1: /* End_of_format */ 0
           }
         }
-      },
-      _1: "%r %1[;] "
-    }), apply_arg$1, apply_arg$2);
-  };
-  return read_elems$1(accu, ib);
+      }
+    },
+    _1: "%r %1[;] "
+  }), apply_arg$1, apply_arg$2);
 }
 
 function read_list(read_elem, ib) {

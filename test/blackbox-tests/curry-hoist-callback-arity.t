@@ -1,4 +1,4 @@
-A normalised callback must keep currying when its runtime arity differs from the call.
+A callback of unknown arity uses Curry to handle staged and partial applications.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -61,59 +61,49 @@ A normalised callback must keep currying when its runtime arity differs from the
   );
   
   function sum(f, n) {
-    const f$1 = Curry.__2(f);
     let total = 0;
     for (let i = 1, i_finish = n; i <= i_finish; ++i) {
-      total = total + f$1(i, 10) | 0;
+      total = total + Curry._2(f, i, 10) | 0;
     }
     return total;
   }
   
-  function triples(f, n, acc) {
-    const f$1 = Curry.__3(f);
-    let _n = n;
-    let _acc = acc;
+  function triples(f, _n, _acc) {
     while (true) {
-      const acc$1 = _acc;
-      const n$1 = _n;
-      if (n$1 === 0) {
-        return acc$1;
+      const acc = _acc;
+      const n = _n;
+      if (n === 0) {
+        return acc;
       }
-      _acc = acc$1 + f$1(n$1, 1, 100) | 0;
-      _n = n$1 - 1 | 0;
+      _acc = acc + Curry._3(f, n, 1, 100) | 0;
+      _n = n - 1 | 0;
       continue;
     };
   }
   
-  function count(f, n, acc) {
-    const f$1 = Curry.__1(f);
-    let _n = n;
-    let _acc = acc;
+  function count(f, _n, _acc) {
     while (true) {
-      const acc$1 = _acc;
-      const n$1 = _n;
-      if (n$1 === 0) {
-        return acc$1;
+      const acc = _acc;
+      const n = _n;
+      if (n === 0) {
+        return acc;
       }
-      _acc = acc$1 + f$1() | 0;
-      _n = n$1 - 1 | 0;
+      _acc = acc + Curry._1(f, undefined) | 0;
+      _n = n - 1 | 0;
       continue;
     };
   }
   
-  function pairs(f, n, acc) {
-    const f$1 = Curry.__2(f);
-    let _n = n;
-    let _acc = acc;
+  function pairs(f, _n, _acc) {
     while (true) {
-      const acc$1 = _acc;
-      const n$1 = _n;
-      if (n$1 === 0) {
-        return acc$1;
+      const acc = _acc;
+      const n = _n;
+      if (n === 0) {
+        return acc;
       }
-      const partial = f$1(n$1, 1);
-      _acc = (acc$1 + Curry._1(partial, 100) | 0) + Curry._1(partial, 200) | 0;
-      _n = n$1 - 1 | 0;
+      const partial = Curry._2(f, n, 1);
+      _acc = (acc + Curry._1(partial, 100) | 0) + Curry._1(partial, 200) | 0;
+      _n = n - 1 | 0;
       continue;
     };
   }

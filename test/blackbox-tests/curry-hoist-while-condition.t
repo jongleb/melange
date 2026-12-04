@@ -1,5 +1,5 @@
-A callback in a while condition is run once per check, including the final
-check. Zero iterations do not skip the initial condition.
+A callback used in a while-loop condition must run before the body, even
+on the final check.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -35,9 +35,6 @@ check. Zero iterations do not skip the initial condition.
   >   [|empty; first_trace; visited; !trace|]
   > EOF
   $ dune build @melange
-  $ grep -Eo 'Curry\.__[12]\([a-z_]+\)' _build/default/out/input.js
-  Curry.__2(keep_going)
-  Curry.__1(tick)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

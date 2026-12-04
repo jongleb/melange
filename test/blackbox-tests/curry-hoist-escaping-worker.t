@@ -36,8 +36,6 @@ specific to each invocation, even after subsequent calls to the loop.
   >   [|before; a; b; c; !calls|]
   > EOF
   $ dune build @melange
-  $ grep -o 'Curry\.__2(f)' _build/default/out/input.js
-  Curry.__2(f)
   $ cat > check.mjs <<'EOF'
   > import assert from 'node:assert/strict';
   > const { result } = await import(process.argv[2]);

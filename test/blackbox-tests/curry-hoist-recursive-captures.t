@@ -1,4 +1,4 @@
-Closures created while recursing must keep their own arguments and the normalised callback.
+Closures created while recursing must keep their own arguments and callback.
 
   $ . ./setup.sh
   $ cat > dune-project <<'EOF'
@@ -42,24 +42,21 @@ Closures created while recursing must keep their own arguments and the normalise
     contents: 0
   };
   
-  function gather(f, n, acc) {
-    const f$1 = Curry.__2(f);
-    let _n = n;
-    let _acc = acc;
+  function gather(f, _n, _acc) {
     while (true) {
-      const acc$1 = _acc;
-      const n$1 = _n;
-      if (n$1 === 0) {
-        return acc$1;
+      const acc = _acc;
+      const n = _n;
+      if (n === 0) {
+        return acc;
       }
-      const first = f$1(n$1, 0);
+      const first = Curry._2(f, n, 0);
       _acc = {
         hd: (function (param) {
-          return first + f$1(n$1, 1) | 0;
+          return first + Curry._2(f, n, 1) | 0;
         }),
-        tl: acc$1
+        tl: acc
       };
-      _n = n$1 - 1 | 0;
+      _n = n - 1 | 0;
       continue;
     };
   }
