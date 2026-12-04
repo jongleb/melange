@@ -516,6 +516,35 @@ function _return_atom(last, k, t) {
   });
 }
 
+function read1int(i, k, t) {
+  if (t.i === t.len) {
+    return _refill(t, (function (param) {
+      return read1int(i, k, param);
+    }), _error_eof);
+  }
+  const c = _get(t);
+  if (_is_digit(c)) {
+    return Curry._1(k, Math.imul(10, i) + (c - /* '0' */48 | 0) | 0);
+  } else {
+    return Curry._1(_error(t, {
+      TAG: /* Format */ 0,
+      _0: {
+        TAG: /* String_literal */ 11,
+        _0: "unexpected char '",
+        _1: {
+          TAG: /* Char */ 0,
+          _0: {
+            TAG: /* String_literal */ 11,
+            _0: "' when reading byte",
+            _1: /* End_of_format */ 0
+          }
+        }
+      },
+      _1: "unexpected char '%c' when reading byte"
+    }), c);
+  }
+}
+
 function read2int(i, k, t) {
   if (t.i === t.len) {
     return _refill(t, (function (param) {
@@ -524,37 +553,7 @@ function read2int(i, k, t) {
   }
   const c = _get(t);
   if (_is_digit(c)) {
-    let i$1 = Math.imul(10, i) + (c - /* '0' */48 | 0) | 0;
-    const read1int = function (i, t) {
-      if (t.i === t.len) {
-        return _refill(t, (function (param) {
-          return read1int(i, param);
-        }), _error_eof);
-      }
-      const c = _get(t);
-      if (_is_digit(c)) {
-        let param = Math.imul(10, i) + (c - /* '0' */48 | 0) | 0;
-        return Curry._1(k, param);
-      } else {
-        return Curry._1(_error(t, {
-          TAG: /* Format */ 0,
-          _0: {
-            TAG: /* String_literal */ 11,
-            _0: "unexpected char '",
-            _1: {
-              TAG: /* Char */ 0,
-              _0: {
-                TAG: /* String_literal */ 11,
-                _0: "' when reading byte",
-                _1: /* End_of_format */ 0
-              }
-            }
-          },
-          _1: "unexpected char '%c' when reading byte"
-        }), c);
-      }
-    };
-    return read1int(i$1, t);
+    return read1int(Math.imul(10, i) + (c - /* '0' */48 | 0) | 0, k, t);
   } else {
     return Curry._1(_error(t, {
       TAG: /* Format */ 0,
@@ -667,6 +666,21 @@ function quoted(k, t) {
   };
 }
 
+function skip_comment(k, t) {
+  while (true) {
+    if (t.i === t.len) {
+      return _refill(t, (function (param) {
+        return skip_comment(k, param);
+      }), _error_eof);
+    }
+    const match = _get(t);
+    if (match === 10) {
+      return Curry._2(k, undefined, undefined);
+    }
+    continue;
+  };
+}
+
 function atom(k, t) {
   while (true) {
     if (t.i === t.len) {
@@ -755,24 +769,9 @@ function expr(k, t) {
 function expr_starting_with(c, k, t) {
   if (c >= 42) {
     if (c === 59) {
-      let k$1 = function (param, param$1) {
+      return skip_comment((function (param, param$1) {
         return expr(k, t);
-      };
-      const skip_comment = function (t) {
-        while (true) {
-          if (t.i === t.len) {
-            return _refill(t, skip_comment, _error_eof);
-          }
-          const match = _get(t);
-          if (match === 10) {
-            let param;
-            let param$1;
-            return Curry._2(k$1, param, param$1);
-          }
-          continue;
-        };
-      };
-      return skip_comment(t);
+      }), t);
     }
     if (c === 92) {
       return _error(t, {
@@ -1128,6 +1127,34 @@ function MakeDecode(funarg) {
       VAL: s
     });
   };
+  const read1int = function (i, k, t) {
+    if (t.i === t.len) {
+      return _refill(t, (function (param) {
+        return read1int(i, k, param);
+      }), _error_eof);
+    }
+    const c = _get(t);
+    if (_is_digit(c)) {
+      return Curry._1(k, Math.imul(10, i) + (c - /* '0' */48 | 0) | 0);
+    } else {
+      return Curry._1(_error(t, {
+        TAG: /* Format */ 0,
+        _0: {
+          TAG: /* String_literal */ 11,
+          _0: "unexpected char '",
+          _1: {
+            TAG: /* Char */ 0,
+            _0: {
+              TAG: /* String_literal */ 11,
+              _0: "' when reading byte",
+              _1: /* End_of_format */ 0
+            }
+          }
+        },
+        _1: "unexpected char '%c' when reading byte"
+      }), c);
+    }
+  };
   const read2int = function (i, k, t) {
     if (t.i === t.len) {
       return _refill(t, (function (param) {
@@ -1136,37 +1163,7 @@ function MakeDecode(funarg) {
     }
     const c = _get(t);
     if (_is_digit(c)) {
-      let i$1 = Math.imul(10, i) + (c - /* '0' */48 | 0) | 0;
-      const read1int = function (i, t) {
-        if (t.i === t.len) {
-          return _refill(t, (function (param) {
-            return read1int(i, param);
-          }), _error_eof);
-        }
-        const c = _get(t);
-        if (_is_digit(c)) {
-          let param = Math.imul(10, i) + (c - /* '0' */48 | 0) | 0;
-          return Curry._1(k, param);
-        } else {
-          return Curry._1(_error(t, {
-            TAG: /* Format */ 0,
-            _0: {
-              TAG: /* String_literal */ 11,
-              _0: "unexpected char '",
-              _1: {
-                TAG: /* Char */ 0,
-                _0: {
-                  TAG: /* String_literal */ 11,
-                  _0: "' when reading byte",
-                  _1: /* End_of_format */ 0
-                }
-              }
-            },
-            _1: "unexpected char '%c' when reading byte"
-          }), c);
-        }
-      };
-      return read1int(i$1, t);
+      return read1int(Math.imul(10, i) + (c - /* '0' */48 | 0) | 0, k, t);
     } else {
       return Curry._1(_error(t, {
         TAG: /* Format */ 0,
@@ -1277,6 +1274,20 @@ function MakeDecode(funarg) {
       continue;
     };
   };
+  const skip_comment = function (k, t) {
+    while (true) {
+      if (t.i === t.len) {
+        return _refill(t, (function (param) {
+          return skip_comment(k, param);
+        }), _error_eof);
+      }
+      const match = _get(t);
+      if (match === 10) {
+        return Curry._2(k, undefined, undefined);
+      }
+      continue;
+    };
+  };
   const atom = function (k, t) {
     while (true) {
       if (t.i === t.len) {
@@ -1363,24 +1374,9 @@ function MakeDecode(funarg) {
   const expr_starting_with = function (c, k, t) {
     if (c >= 42) {
       if (c === 59) {
-        let k$1 = function (param, param$1) {
+        return skip_comment((function (param, param$1) {
           return expr(k, t);
-        };
-        const skip_comment = function (t) {
-          while (true) {
-            if (t.i === t.len) {
-              return _refill(t, skip_comment, _error_eof);
-            }
-            const match = _get(t);
-            if (match === 10) {
-              let param;
-              let param$1;
-              return Curry._2(k$1, param, param$1);
-            }
-            continue;
-          };
-        };
-        return skip_comment(t);
+        }), t);
       }
       if (c === 92) {
         return _error(t, {

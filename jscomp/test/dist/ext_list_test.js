@@ -698,15 +698,11 @@ function map_acc(acc, f, l) {
 }
 
 function rev_iter(f, xs) {
-  const rev_iter$1 = function (xs) {
-    if (xs) {
-      rev_iter$1(xs.tl);
-      let param = xs.hd;
-      return Curry._1(f, param);
-    }
-    
-  };
-  rev_iter$1(xs);
+  if (xs) {
+    rev_iter(f, xs.tl);
+    return Curry._1(f, xs.hd);
+  }
+  
 }
 
 function for_all2_no_exn(p, l1, l2) {
