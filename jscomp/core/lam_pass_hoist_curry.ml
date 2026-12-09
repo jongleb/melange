@@ -40,7 +40,7 @@ let hoist_curry ~export_idents lam =
           | Lfunction _ | Lconst _ -> true
           | Lprim
               {
-                primitive = (Paddint | Psubint | Pmulint);
+                primitive = Paddint | Psubint | Pmulint;
                 args = [ Lvar left; Lvar right ];
                 _;
               } ->
