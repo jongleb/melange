@@ -10,6 +10,7 @@ staged evaluation.
   > (melange.emit
   >  (target out)
   >  (emit_stdlib false)
+  >  (libraries melange.js)
   >  (compile_flags :standard --mel-no-cross-module-opt)
   >  (module_systems (commonjs js) (esm mjs)))
   > EOF

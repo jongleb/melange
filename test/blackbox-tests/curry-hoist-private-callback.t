@@ -10,6 +10,7 @@ when their runtime arities differ.
   > (melange.emit
   >  (target out)
   >  (emit_stdlib false)
+  >  (libraries melange.js)
   >  (module_systems (commonjs js) (esm mjs)))
   > EOF
   $ cat > input.ml <<'EOF'
