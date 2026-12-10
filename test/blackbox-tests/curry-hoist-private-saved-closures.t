@@ -44,7 +44,10 @@ each iteration's values.
   };
   
   function gather(f, n, acc) {
-    const f$1 = Curry.__2(f);
+    const callback_arity = f.length;
+    const f$1 = callback_arity === 2 ? Curry.direct2 : (
+        callback_arity === 1 ? Curry.stage1_2 : Curry._2
+      );
     let _n = n;
     let _acc = acc;
     while (true) {
@@ -53,10 +56,10 @@ each iteration's values.
       if (n$1 === 0) {
         return acc$1;
       }
-      const first = f$1(n$1, 0);
+      const first = f$1(f, n$1, 0);
       _acc = {
         hd: (function (param) {
-          return first + f$1(n$1, 1) | 0;
+          return first + f$1(f, n$1, 1) | 0;
         }),
         tl: acc$1
       };

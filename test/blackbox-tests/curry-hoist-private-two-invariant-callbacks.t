@@ -39,8 +39,14 @@ that changes during recursion.
   };
   
   function walk(f, step, g, n, acc) {
-    const f$1 = Curry.__2(f);
-    const g$1 = Curry.__2(g);
+    const callback_arity = f.length;
+    const f$1 = callback_arity === 2 ? Curry.direct2 : (
+        callback_arity === 1 ? Curry.stage1_2 : Curry._2
+      );
+    const callback_arity$1 = g.length;
+    const g$1 = callback_arity$1 === 2 ? Curry.direct2 : (
+        callback_arity$1 === 1 ? Curry.stage1_2 : Curry._2
+      );
     let _step = step;
     let _n = n;
     let _acc = acc;
@@ -51,7 +57,7 @@ that changes during recursion.
       if (n$1 === 0) {
         return acc$1;
       }
-      const next = g$1(f$1(acc$1, n$1), 2);
+      const next = g$1(g, f$1(f, acc$1, n$1), 2);
       _acc = step$1(next);
       _n = n$1 - 1 | 0;
       _step = (function (x) {

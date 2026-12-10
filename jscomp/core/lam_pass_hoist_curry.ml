@@ -194,6 +194,9 @@ let hoist_curry ~export_idents lam =
             | None ->
                 param_map)
   in
+  let curry_field kind =
+    Lam.prim ~primitive:(Pjs_curry kind) ~args:[] ~loc:Location.none
+  in
   let function_with_normalized_params ~param_map ~attr ~arity params body =
     Lam.function_ ~attr ~arity ~params
       ~body:
@@ -201,10 +204,31 @@ let hoist_curry ~export_idents lam =
              match Ident.Map.find_opt param param_map with
              | None -> body
              | Some (arity, replacement) ->
-                 Lam.let_ StrictOpt replacement
-                   (Lam_eta_conversion.unsafe_adjust_to_arity ~loc:Location.none
-                      ~to_:arity (Lam.var param))
-                   body))
+                 let actual = Ident.create_local "callback_arity" in
+                 let has_arity n =
+                   Lam.prim ~primitive:(Pintcomp Ceq)
+                     ~args:
+                       [
+                         Lam.var actual;
+                         Lam.const
+                           (Const_int { i = Int32.of_int n; comment = None });
+                       ]
+                     ~loc:Location.none
+                 in
+                 (* Shared helpers take the callback explicitly. Curried
+                    callbacks therefore need no per-invocation adapter, and
+                    the first stage can skip its already-known arity check. *)
+                 Lam.let_ StrictOpt actual
+                   (Lam.prim ~primitive:Pjs_function_length
+                      ~args:[ Lam.var param ]
+                      ~loc:Location.none)
+                   (Lam.let_ StrictOpt replacement
+                      (Lam.if_ (has_arity arity)
+                         (curry_field (`Direct arity))
+                         (Lam.if_ (has_arity 1)
+                            (curry_field (`Stage1 arity))
+                            (curry_field (`Apply arity))))
+                      body)))
   in
   let rec rewrite ~param_map ~recursive_call (lam : Lam.t) : Lam.t =
     match lam with
@@ -212,7 +236,8 @@ let hoist_curry ~export_idents lam =
         match (ap_info.ap_status, Ident.Map.find_opt id param_map) with
         | App_na, Some (_, replacement) ->
             Lam.apply (Lam.var replacement)
-              (List.map ~f:(rewrite ~param_map ~recursive_call) ap_args)
+              (Lam.var id
+              :: List.map ~f:(rewrite ~param_map ~recursive_call) ap_args)
               { ap_info with ap_status = App_infer_full }
         | App_na, None | (App_infer_full | App_uncurry), _ -> (
             match recursive_call with
