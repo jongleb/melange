@@ -33,6 +33,11 @@ type usage =
 
 let hoist_curry ~export_idents lam =
   let stable_params =
+    (* A Lambda function is not necessarily a fresh JavaScript function:
+       [Js_dump.pp_function] may emit [fun x y -> g x y] as [Curry.__2(g)],
+       which can return [g] itself. Only accept bodies that keep a function
+       wrapper through emission, so a foreign callback with mutable arity
+       cannot acquire a cached direct-call path. *)
     let rec fresh_callback (lam : Lam.t) =
       match Lam.result_expression lam with
       | Lfunction { body; params; _ } -> (
